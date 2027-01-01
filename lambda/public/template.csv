@@ -1,0 +1,4 @@
+date,status,planned_petrol,planned_lunch,type,amount,note
+start_balance,8700
+2027-01-04,office,250,90,,,
+2027-01-04,,,,lunch,90,example row
