@@ -5,7 +5,7 @@ export default function Auth({done}:{done:(t:string)=>void}){const[mode,setMode]
     if(prev&&prev!==who){localStorage.removeItem('mt');localStorage.setItem('mtt',j.token);location.reload()}else done(j.token)}else{setS(true);setM('If that email has an account, a code is on its way. Check spam too.')}}catch{setM('No internet')}setB(false)};
  const needCode=mode==='forgot';
  const go=(m:'in'|'up'|'forgot')=>{setMode(m);setS(false);setM('');setP('');setC('')};
- return <main className="login"><div className="sky">{['₹','⛽','🍱','☕','💰'].map((x,i)=><i key={i} style={{left:8+i*20+'%',animationDelay:i*.6+'s'}}>{x}</i>)}<Tanky mood="Good" sleepy={false} party={false}/><h1>My Money Tracker</h1><p>Reach month-end with a smile</p></div>
+ return <main className="login"><div className="sky">{['₹','⛽','🍱','☕','💰'].map((x,i)=><i key={i} style={{left:8+i*20+'%',animationDelay:i*.6+'s'}}>{x}</i>)}<Tanky mood="Good" sleepy={false} party={false}/><h1>Tanky</h1><p>Reach month-end with a smile</p></div>
   <div className="card">{mode!=='forgot'?<div className="seg">{(['in','up'] as const).map(m=><button key={m} className={mode===m?'sel':''} onClick={()=>go(m)}>{m==='in'?'Sign in':'Sign up'}</button>)}</div>:<h2>Reset password</h2>}
   <input type="email" autoComplete="email" placeholder="✉️  Email" value={email} onChange={e=>setE(e.target.value)}/>
   {needCode&&sent&&<input inputMode="numeric" autoComplete="one-time-code" placeholder="8-digit code from email" value={code} onChange={e=>setC(e.target.value.trim())}/>}

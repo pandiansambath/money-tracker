@@ -23,7 +23,7 @@ async function auth(route,{email='',password='',code=''}){
   if(await hit('mail#'+mail+today(),DAY)>5||await hit('mail#'+today(),DAY)>50)return json(429,{error:'Daily code limit reached. Try tomorrow'});
   const c=String(randomInt(1e7,1e8));
   try{await update(id,'SET code=:c, codeExp=:e, codeAt=:n, tries=:z',{':c':S(sha(c)),':e':N(now+6e5),':n':N(now),':z':N(0),':o':N(now-6e4)},'attribute_not_exists(codeAt) OR codeAt < :o')}catch(x){if(failed(x))return json(429,{error:'Wait a minute before asking again'});throw x}
-  try{await ses.send(new SendEmailCommand({FromEmailAddress:OWNER,Destination:{ToAddresses:[mail]},Content:{Simple:{Subject:{Data:'Your Money Tracker code'},Body:{Text:{Data:`Your code is ${c}. It works for 10 minutes.`}}}}}))}
+  try{await ses.send(new SendEmailCommand({FromEmailAddress:OWNER,Destination:{ToAddresses:[mail]},Content:{Simple:{Subject:{Data:'Your Tanky code'},Body:{Text:{Data:`Your code is ${c}. It works for 10 minutes.`}}}}}))}
   catch(x){if(x.name==='MessageRejected')return json(400,{error:'Could not email you. Ask the app owner for help'});throw x}
   return json(200)}
  if(typeof password!=='string'||password.length<8||password.length>100)return json(400,{error:'Password needs 8 to 100 characters'});

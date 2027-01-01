@@ -1,5 +1,5 @@
-import {planOf,sum,typeOf} from './logic'; import {names,P,R,Row} from './ui';
-export function stats({s,c}:P){const past=c.all.slice(0,c.k+1),spent=(d:string)=>c.on(d).some(x=>x.kind!=='income'),logged=past.filter(spent),plan=(d:string)=>planOf(s,d).commute+planOf(s,d).lunch+planOf(s,d).other,ok=(d:string)=>spent(d)&&sum(c.on(d))<=plan(d);
+import {AUTO,planOf,sum,typeOf} from './logic'; import {names,P,R,Row} from './ui';
+export function stats({s,c}:P){const past=c.all.slice(0,c.k+1),spent=(d:string)=>c.on(d).some(x=>x.kind!=='income'&&x.note!==AUTO),logged=past.filter(spent),plan=(d:string)=>planOf(s,d).commute+planOf(s,d).lunch+planOf(s,d).other,ok=(d:string)=>spent(d)&&sum(c.on(d))<=plan(d);
  let i=c.k,streak=0,best=0,run=0;if(!spent(past[i]))i--;while(i>=0&&ok(past[i])){streak++;i--}
  past.forEach(d=>{run=ok(d)?run+1:0;best=Math.max(best,run)});
  const spends=c.tx.filter(x=>x.kind!=='income');

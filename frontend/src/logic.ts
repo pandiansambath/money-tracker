@@ -3,7 +3,8 @@ export type DayType='office'|'wfh'|'weekend'|'leave'|'holiday';
 export type Tx={id:string;date:string;kind:Kind;amt:number;note:string};
 export type Plan={commute:number;lunch:number;other?:number};
 export type Month={start?:number;types:Record<string,DayType>;tx:Tx[];plan?:Record<string,Plan>};
-export type State={blank?:boolean;setup?:boolean;commute:number;lunch:number;months:Record<string,Month>};
+export type Item={id:string;name:string;emoji:string;amt:number};
+export type State={mode?:'office'|'home';home?:import('./Home').HomeData;extras?:Item[];since?:string;blank?:boolean;setup?:boolean;commute:number;lunch:number;months:Record<string,Month>};
 export const FIRST='2027-01';
 export const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
 export const days=(m:string)=>{const[y,n]=m.split('-').map(Number);return Array.from({length:new Date(Date.UTC(y,n,0)).getUTCDate()},(_,i)=>`${m}-${String(i+1).padStart(2,'0')}`)};
@@ -18,7 +19,14 @@ export const sum=(t:Tx[])=>t.reduce((a,x)=>a+(x.kind==='income'?0:x.amt),0);
 export const inc=(t:Tx[])=>t.reduce((a,x)=>a+(x.kind==='income'?x.amt:0),0);
 const net=(t:Tx[])=>t.reduce((a,x)=>a+(x.kind==='income'?x.amt:-x.amt),0);
 export const opening=(s:State,m:string):number=>month(s,m).start??(m===FIRST?(s.blank?0:8700):m<FIRST?0:opening(s,shift(m,-1))+net(month(s,shift(m,-1)).tx));
-export const planOf=(s:State,d:string):Required<Plan>=>({other:0,...(month(s,d.slice(0,7)).plan?.[d]??(typeOf(s,d)==='office'?{commute:s.commute,lunch:s.lunch}:{commute:0,lunch:0}))});
+export const extra=(s:State)=>(s.extras??[]).reduce((a,x)=>a+x.amt,0);
+export const planOf=(s:State,d:string):Required<Plan>=>({other:0,...(month(s,d.slice(0,7)).plan?.[d]??(typeOf(s,d)==='office'?{commute:s.commute,lunch:s.lunch,other:extra(s)}:{commute:0,lunch:0}))});
+export const AUTO='Auto: as planned';
+export const fill=(s:State,d:string,tx:Tx[]):Tx[]=>{const p=planOf(s,d),has=(...k:Kind[])=>tx.some(x=>x.date===d&&(x.note==='No spending'||k.includes(x.kind)));
+ return([['commute',p.commute,has('commute')],['lunch',p.lunch,has('lunch')],['other',p.other,has('other','snack')]] as const).filter(([,a,h])=>a>0&&!h).map(([kind,amt])=>({id:`auto-${d}-${kind}`,date:d,kind,amt,note:AUTO}))};
+export function autoFill(s:State,t:string):State{if(!s.since)return{...s,since:t};const months={...s.months};
+ for(let d=s.since;d<t;d=new Date(Date.parse(d+'T00:00Z')+864e5).toISOString().slice(0,10)){const m=d.slice(0,7),old=months[m]??{types:{},tx:[]};months[m]={...old,tx:[...old.tx,...fill(s,d,old.tx)]}}
+ return{...s,months,since:t}}
 export function calc(s:State,D:string){
  const m=D.slice(0,7),all=days(m),tx=month(s,m).tx,n=all.indexOf(D)+1,t=today();
  const now=t<all[0]?all[0]:t>all[all.length-1]?all[all.length-1]:t,k=all.indexOf(now),done=t>all[all.length-1];
@@ -38,5 +46,5 @@ export function calc(s:State,D:string){
  const status=safe<0||proj<0?'Critical':spent>allow?'Warning':spent<=allow/2?'Excellent':'Good';
  const dayOpen=n-1<=k?open+net(tx.filter(x=>x.date<D)):n-1===k+1?trend[k]-pending(now):trend[n-2];
  const from=tx.map(x=>x.date).sort()[0]??now,missed=all.filter(d=>d>=from&&d<now&&plan(d)>0&&!on(d).length),missedSum=missed.reduce((a,d)=>a+plan(d),0);
- return{missed,missedSum,dayOpen,done,added:inc(tx),used:sum(tx),dayAdded:inc(on(D)),planToday:plan(now),kept:later.reduce((a,d)=>a+pending(d),0),daysLeft:later.length+1,todayPending:pending(now),m,all,tx,open,n,k,now,on,bal,reserve,safe,allow,spent,proj,status,trend,planned:plan(D),daySpent:sum(on(D)),future:all.slice(k).filter(d=>planOf(s,d).commute&&!on(d,'commute').length).length};
+ return{pending,missed,missedSum,dayOpen,done,added:inc(tx),used:sum(tx),dayAdded:inc(on(D)),planToday:plan(now),kept:later.reduce((a,d)=>a+pending(d),0),daysLeft:later.length+1,todayPending:pending(now),m,all,tx,open,n,k,now,on,bal,reserve,safe,allow,spent,proj,status,trend,planned:plan(D),daySpent:sum(on(D)),future:all.slice(k).filter(d=>planOf(s,d).commute&&!on(d,'commute').length).length};
 }
