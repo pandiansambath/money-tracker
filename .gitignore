@@ -1,0 +1,14 @@
+# Dependencies & local build artifacts
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Terraform state, lock/plan, secrets & packaged zip
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/tfplan
+terraform/lambda.zip
+terraform/*.tfvars
+.env
+.env.*
