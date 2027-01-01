@@ -1,10 +1,12 @@
-import {useState} from 'react'; import {sum,Kind} from './logic'; import {names,P,R,Row} from './ui';
-export default function Insights({s,c}:P){const[i,setI]=useState(c.n-1),k=Math.min(i,c.all.length-1);
- const lo=Math.min(0,...c.trend),hi=Math.max(1,c.open,...c.trend),x=(j:number)=>44+j*250/(c.all.length-1),y=(v:number)=>120-(v-lo)/(hi-lo)*105;
- const pts=c.trend.map((v,j)=>`${x(j)},${y(v)}`),spent=sum(c.tx),total=(kind:Kind)=>sum(c.tx.filter(t=>t.kind===kind));
- return <><section><h2>Balance through the month</h2><p><b className="big">{R(c.trend[k])}</b> on day {k+1}{k>=c.n?' (projected)':''}</p>
-   <svg viewBox="0 0 300 140" className="graph">{[lo,(lo+hi)/2,hi].map(v=><g key={v}><line x1="44" x2="294" y1={y(v)} y2={y(v)}/><text x="0" y={y(v)+3}>{R(v)}</text></g>)}
-    <polyline points={pts.slice(0,c.n).join(' ')}/><polyline className="dash" points={pts.slice(c.n-1).join(' ')}/><circle cx={x(k)} cy={y(c.trend[k])} r="5"/>{[0,9,19,c.all.length-1].map(j=><text key={j} x={x(j)-4} y="136">{j+1}</text>)}</svg>
-   <input type="range" aria-label="Pick a day" min="0" max={c.all.length-1} value={k} onChange={e=>setI(+e.target.value)}/><p>{c.proj<0?'You are spending too quickly.':'You are managing comfortably.'}</p></section>
-  <section><h2>Where it went</h2>{(['commute','lunch','snack','other'] as Kind[]).map(n=><div key={n}><Row a={names[n]} b={R(total(n))}/><div className="bar"><i style={{width:`${spent?total(n)/spent*100:0}%`}}/></div></div>)}</section>
-  <section><Row a="Starting balance" b={R(c.open)}/><Row a="Total spent" b={R(spent)}/><Row a="Unspent" b={R(c.bal)}/><Row a="Office days still to pay" b={String(c.future)}/><Row a="Future commute cost" b={R(c.future*s.commute)}/><Row a="Essential reserve" b={R(c.reserve)}/><Row a="Projected month-end" b={R(c.proj)}/></section></>}
+import {Kind,planOf,sum,typeOf} from './logic'; import {Report} from './Fun'; import {names,P,R,Row} from './ui';
+export default function Insights(p:P){const{s,c,D,setD}=p,len=c.all.length,plan=(d:string)=>planOf(s,d).commute+planOf(s,d).lunch;
+ const top=Math.max(1,...c.all.map(d=>Math.max(plan(d),sum(c.on(d))))),hi=Math.max(1,c.open,...c.trend),lo=Math.min(0,...c.trend);
+ const pt=(v:number,i:number)=>`${i*300/(len-1)},${110-(v-lo)/(hi-lo)*100}`,line=c.trend.map(pt),spent=sum(c.tx),i=c.n-1;
+ const kinds=['commute','lunch','snack','other'] as Kind[],colors=['#ffa23a','#2fd3a0','#ffd21f','#8b98ff'];let acc=0;
+ const pie=kinds.map((k,j)=>{const a=acc;acc+=spent?sum(c.tx.filter(x=>x.kind===k))/spent*100:0;return `${colors[j]} ${a}% ${acc}%`}).join();
+ return <><Report {...p}/><section><h2>Money left, day by day</h2><b className="big">{R(c.trend[i])}</b> on day {c.n}{i>c.k&&' (expected)'}
+   <svg viewBox="-6 0 312 118" className="graph"><polygon points={`0,110 ${line.join(' ')} 300,110`}/><polyline points={line.slice(0,c.k+1).join(' ')}/><polyline className="dash" points={line.slice(c.k).join(' ')}/><circle cx={i*300/(len-1)} cy={pt(c.trend[i],i).split(',')[1]} r="5"/></svg>
+   <h2>Each day: plan and spend</h2><div className="bars">{c.all.map(d=><button key={d} aria-label={d} className={d===D?'on':''} onClick={()=>setD(d)}><i style={{height:plan(d)/top*100+'%'}}/><b style={{height:sum(c.on(d))/top*100+'%'}}/><small>{+d.slice(8)}</small></button>)}</div><p>Pale bar: plan. Pink bar: spent. Tap any day.</p></section>
+  <section><h2>Where it went</h2><div className="donut" style={{background:spent?`conic-gradient(${pie})`:'#ece9f5'}}><span>{R(spent)}</span></div>{kinds.map((k,j)=><div className="row" key={k}><span><i className="dot" style={{background:colors[j]}}/>{names[k]}</span><b>{R(sum(c.tx.filter(x=>x.kind===k)))}</b></div>)}</section>
+  <section><Row a="Starting balance" b={R(c.open)}/><Row a="Total spent" b={R(spent)}/><Row a="Month plan" b={R(c.all.reduce((a,d)=>a+plan(d),0))}/><Row a="Still to be spent as planned" b={R(c.reserve)}/><Row a="Office trips left" b={String(c.future)}/><Row a="Expected at month-end" b={R(c.proj)}/></section>
+  <section><h2>All {len} days</h2><div className="ledger"><small>Day</small><small>Plan</small><small>Spent</small><small>Left</small>{c.all.map((d,j)=><button key={d} className={d===D?'on':''} onClick={()=>setD(d)}><span><i className={'dot '+typeOf(s,d)}/>{j+1}</span><span>{R(plan(d))}</span><span>{R(sum(c.on(d)))}</span><b>{R(c.trend[j])}</b></button>)}</div></section></>}
